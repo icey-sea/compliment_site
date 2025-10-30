@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>夸夸你 | AI 夸奖生成器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans', sans-serif;
+        }
+        :lang(zh-CN) body, :lang(zh-CN) button, :lang(zh-CN) p, :lang(zh-CN) h1, :lang(zh-CN) input::placeholder {
+            font-family: 'Noto Sans SC', sans-serif;
+        }
+        #compliment-text {
+            transition: opacity 0.5s ease-in-out;
+        }
+        .lang-btn.active {
+            background-color: #f59e0b; /* amber-500 */
+            color: white;
+        }
+    </style>
+</head>
+<body class="bg-yellow-50 flex items-center justify-center min-h-screen">
+    <div class="w-full max-w-md mx-auto text-center bg-white rounded-2xl shadow-lg p-8 m-4">
+        <!-- 网站标题 -->
+        <h1 id="site-title" class="text-3xl md:text-4xl font-bold text-gray-800 mb-2">
+            ✨ 夸夸你 ✨
+        </h1>
+        <p id="site-subtitle" class="text-gray-500 mb-8">点击按钮，收获今日份的专属夸奖！</p>
+        
+        <!-- 夸奖内容显示区域 -->
+        <div class="min-h-[120px] flex items-center justify-center bg-yellow-100 rounded-lg p-6 my-4">
+            <p id="compliment-text" class="text-xl md:text-2xl font-medium text-yellow-800">今天也要开心呀！</p>
+        </div>
+        
+        <!-- Gemini API 功能区 -->
+        <div class="my-6 space-y-4">
+            <input id="ai-prompt-input" type="text" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-yellow-500 focus:border-yellow-500 transition-colors" placeholder="为谁生成夸奖？(例如: 一位努力学习的朋友)">
+            <button id="ai-generator-btn" class="w-full bg-gradient-to-r from-amber-500 to-yellow-400 text-white font-bold py-3 px-6 rounded-lg shadow-md hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:ring-opacity-75 transition-transform transform hover:scale-105">
+                ✨ 生成专属夸奖
+            </button>
+        </div>
+
+        <!-- 分隔线 -->
+        <div class="relative flex py-4 items-center">
+            <div class="flex-grow border-t border-gray-200"></div>
+            <span id="divider-text" class="flex-shrink mx-4 text-gray-400 text-sm">或</span>
+            <div class="flex-grow border-t border-gray-200"></div>
+        </div>
+        
+        <!-- 原有随机按钮 -->
+        <button id="generator-btn" class="w-full bg-yellow-400 text-yellow-900 font-bold py-3 px-6 rounded-lg shadow-md hover:bg-yellow-500 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:ring-opacity-75 transition-transform transform hover:scale-105">
+            换一句随机夸奖
+        </button>
+
+        <!-- 语言切换 -->
+        <div id="lang-switcher" class="mt-8 flex justify-center space-x-2 md:space-x-4">
+             <button data-lang="zh-CN" class="lang-btn active text-sm md:text-base px-4 py-2 rounded-full text-gray-600 bg-gray-200 hover:bg-gray-300 transition-colors">中文</button>
+             <button data-lang="en" class="lang-btn text-sm md:text-base px-4 py-2 rounded-full text-gray-600 bg-gray-200 hover:bg-gray-300 transition-colors">English</button>
+             <button data-lang="es" class="lang-btn text-sm md:text-base px-4 py-2 rounded-full text-gray-600 bg-gray-200 hover:bg-gray-300 transition-colors">Español</button>
+        </div>
+    </div>
+
+    <script>
+        // DOM 元素获取
+        const complimentText = document.getElementById('compliment-text');
+        const generatorBtn = document.getElementById('generator-btn');
+        const aiGeneratorBtn = document.getElementById('ai-generator-btn');
+        const aiPromptInput = document.getElementById('ai-prompt-input');
+        const siteTitle = document.getElementById('site-title');
+        const siteSubtitle = document.getElementById('site-subtitle');
+        const dividerText = document.getElementById('divider-text');
+        const langButtons = document.querySelectorAll('.lang-btn');
+        const htmlEl = document.documentElement;
+
+        // 多语言文本库
+        const translations = {
+            'zh-CN': {
+                title: '✨ 夸夸你 ✨',
+                subtitle: '输入情境，或点击按钮收获随机夸奖！',
+                button: '换一句随机夸奖',
+                initial: '今天也要开心呀！',
+                ai_button: '✨ 生成专属夸奖',
+                ai_placeholder: '为谁生成夸奖？(例如: 一位努力学习的朋友)',
+                divider: '或',
+                generating: 'AI 正在思考中...',
+                compliments: [ "你真是太棒了！", "你的笑容能点亮一整天。", "你比你想象的更强大。", "今天你看起来闪闪发光。", "你是一个非常有想法的人。", "和你在一起总是很开心。", "你的善良和慷慨鼓舞了身边的人。", "你做得非常好，继续加油！", "你拥有独特的视角和才华。", "世界因为有你而更美好。", "你的努力，时间都看得到。", "即使是微小的进步，也值得被大大夸奖。", "你身上有一种让人安心的魔力。", "你的存在本身就是一件很美好的事。", "眼里的星星，和心里的太阳，你都有。", "你值得所有的鲜花和掌声。", "坚持做自己，你本来就很可爱。", "不只是今天，你每一天都很重要。", "你总能发现别人看不到的美好。", "你真的很棒，请一定相信自己。", "你拥有改变世界的力量。", "你的坚持和毅力令人钦佩。", "你总能带给大家好心情。", "你是一个天生的领导者。", "你的创造力是无限的。", "你让复杂的事情变得简单。", "你一笑，我的整个世界都亮了。", "别担心，你已经做得很好了。", "请继续像星星一样，闪闪发光吧。" ]
+            },
+            'en': {
+                title: '✨ Compliment You ✨',
+                subtitle: 'Enter a topic, or click for a random compliment!',
+                button: 'Get a Random Compliment',
+                initial: "Let's have a great day!",
+                ai_button: '✨ Generate a Custom Compliment',
+                ai_placeholder: 'Who is this for? (e.g., a friend studying hard)',
+                divider: 'OR',
+                generating: 'AI is thinking...',
+                compliments: [ "You are awesome!", "Your smile can light up a room.", "You are stronger than you think.", "You are shining today.", "You are a very thoughtful person.", "It's always a pleasure to be around you.", "Your kindness and generosity inspire others.", "You're doing great, keep it up!", "You have a unique perspective and talent.", "The world is a better place with you in it.", "All your efforts are seen.", "Even small progress is worth big praise.", "You have a calming presence.", "Your existence itself is a wonderful thing.", "You have stars in your eyes and sun in your heart.", "You deserve all the flowers and applause.", "Keep being yourself, you are lovely as you are.", "You matter every single day, not just today.", "You always find the beauty others miss.", "You are truly amazing, please believe in yourself.", "You have the power to change the world.", "Your persistence and perseverance are admirable.", "You always bring a good mood to everyone.", "You are a natural leader.", "Your creativity is limitless.", "You make complex things simple.", "When you smile, my whole world lights up.", "Don't worry, you are already doing very well.", "Please continue to shine like a star." ]
+            },
+            'es': {
+                title: '✨ Elogiarte ✨',
+                subtitle: '¡Ingresa un tema o haz clic para un elogio aleatorio!',
+                button: 'Obtener un Elogio Aleatorio',
+                initial: '¡Que tengas un gran día!',
+                ai_button: '✨ Generar un Elogio Personalizado',
+                ai_placeholder: '¿Para quién es? (ej. un amigo que estudia mucho)',
+                divider: 'O',
+                generating: 'La IA está pensando...',
+                compliments: [ "¡Eres increíble!", "Tu sonrisa puede iluminar una habitación.", "Eres más fuerte de lo que piensas.", "¡Hoy estás radiante!", "Eres una persona muy reflexiva.", "Siempre es un placer estar contigo.", "Tu amabilidad y generosidad inspiran a los demás.", "¡Lo estás haciendo genial, sigue así!", "Tienes una perspectiva y un talento únicos.", "El mundo es un lugar mejor contigo en él.", "Todos tus esfuerzos son vistos.", "Incluso un pequeño progreso merece un gran elogio.", "Tienes una presencia tranquilizadora.", "Tu mera existencia es algo maravilloso.", "Tienes estrellas en los ojos y sol en el corazón.", "Te mereces todas las flores y aplausos.", "Sigue siendo tú mismo, eres encantador tal como eres.", "Importas todos los días, no solo hoy.", "Siempre encuentras la belleza que otros no ven.", "Eres verdaderamente asombroso, por favor cree en ti.", "Tienes el poder de cambiar el mundo.", "Tu persistencia y perseverancia son admirables.", "Siempre traes buen humor a todos.", "Eres un líder nato.", "Tu creatividad es ilimitada.", "Haces que las cosas complejas parezcan sencillas.", "Cuando sonríes, mi mundo entero se ilumina.", "No te preocupes, ya lo estás haciendo muy bien.", "Por favor, sigue brillando como una estrella." ]
+            }
+        };
+
+        let currentLanguage = 'zh-CN';
+
+        // 设置语言
+        function setLanguage(lang) {
+            if (!translations[lang]) return;
+            currentLanguage = lang;
+            const content = translations[lang];
+
+            htmlEl.lang = lang;
+            siteTitle.textContent = content.title;
+            siteSubtitle.textContent = content.subtitle;
+            generatorBtn.textContent = content.button;
+            complimentText.textContent = content.initial;
+            aiGeneratorBtn.textContent = content.ai_button;
+            aiPromptInput.placeholder = content.ai_placeholder;
+            dividerText.textContent = content.divider;
+
+            langButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.lang === lang));
+        }
+
+        // 随机生成一句夸奖
+        function generateRandomCompliment() {
+            const complimentList = translations[currentLanguage].compliments;
+            const randomIndex = Math.floor(Math.random() * complimentList.length);
+            
+            complimentText.style.opacity = '0';
+            setTimeout(() => {
+                complimentText.textContent = complimentList[randomIndex];
+                complimentText.style.opacity = '1';
+            }, 400); 
+        }
+
+        // 调用 Gemini API 生成专属夸奖
+        async function generateAICompliment() {
+            const userInput = aiPromptInput.value.trim();
+            if (!userInput) {
+                aiPromptInput.focus();
+                return;
+            }
+
+            const langMap = {'zh-CN': 'Chinese', 'en': 'English', 'es': 'Spanish'};
+            const languageName = langMap[currentLanguage];
+            const prompt = `Act as a kind and encouraging friend. Write a single, short, warm, and creative compliment (1-2 sentences) for this situation: "${userInput}". Respond ONLY with the compliment text itself, no extra formatting or intro phrases. Respond in ${languageName}.`;
+
+            complimentText.style.opacity = '0';
+            setTimeout(() => {
+                complimentText.textContent = translations[currentLanguage].generating;
+                complimentText.style.opacity = '1';
+            }, 400);
+            aiGeneratorBtn.disabled = true;
+            aiGeneratorBtn.classList.add('opacity-50', 'cursor-not-allowed');
+
+            try {
+                const apiKey = ""; // API key will be provided by the environment
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+                const payload = { contents: [{ parts: [{ text: prompt }] }] };
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error(`API Error: ${response.status}`);
+
+                const result = await response.json();
+                const candidate = result.candidates?.[0];
+                let generatedText = candidate?.content?.parts?.[0]?.text || "Sorry, I couldn't think of anything right now. Please try again!";
+
+                complimentText.style.opacity = '0';
+                setTimeout(() => {
+                    complimentText.textContent = generatedText;
+                    complimentText.style.opacity = '1';
+                }, 400);
+
+            } catch (error) {
+                console.error("Error calling Gemini API:", error);
+                const errorMessages = {
+                    'zh-CN': '生成失败，请检查网络或稍后再试。',
+                    'en': 'Generation failed. Please check your connection or try again later.',
+                    'es': 'La generación falló. Revisa tu conexión o inténtalo más tarde.'
+                };
+                complimentText.textContent = errorMessages[currentLanguage];
+            } finally {
+                aiGeneratorBtn.disabled = false;
+                aiGeneratorBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        // 绑定事件
+        generatorBtn.addEventListener('click', generateRandomCompliment);
+        aiGeneratorBtn.addEventListener('click', generateAICompliment);
+        aiPromptInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                generateAICompliment();
+            }
+        });
+        langButtons.forEach(btn => {
+            btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
+        });
+
+        // 初始加载
+        setLanguage('zh-CN');
+    </script>
+</body>
+</html>
+
